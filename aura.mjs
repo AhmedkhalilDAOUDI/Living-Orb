@@ -1,42 +1,14 @@
-// The hero and its surrounding glyphs share one clock. Only particles that
+// The hero and its surrounding fragments share one clock. Only particles that
 // finish a flight on this frame count toward growing or repairing the weave.
 const TAU = Math.PI * 2;
-const fragments = {
-  en: ['clause', 'source', 'query', 'index', 'evidence', 'page 7', 'when?', 'score'],
-  fr: ['clause', 'source', 'requête', 'index', 'preuve', 'page 7', 'quand ?', 'score'],
-};
-const symbols = ['⟨0.5, 0.2⟩', '§ 4.2', '∑', '[0.82]', '0.948', 'x ∈ V', '10⁻³', 'f(x)', '#104', '→', '0.613'];
-
 export function createAura(auraCanvas, orbCanvas) {
   const ctx = auraCanvas.getContext('2d');
-  const sample = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-  const shapes = new Map();
   const pieces = [];
-  let seed = 723, width, height, cx, cy, radius, capacity, language, pull = 1;
+  let seed = 723, width, height, cx, cy, radius, capacity, pull = 1;
   const random = () => {
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-
-  // Cache a sparse point cloud for each string, sampled at triple resolution.
-  function glyph(text) {
-    if (shapes.has(text)) return shapes.get(text);
-    const points = [];
-    sample.canvas.width = 270;
-    sample.canvas.height = 66;
-    sample.font = 'italic 48px "Times New Roman", serif';
-    sample.textAlign = 'center';
-    sample.textBaseline = 'middle';
-    sample.fillText(text, 135, 33);
-    const { data } = sample.getImageData(0, 0, 270, 66);
-    for (let y = 1; y < 66; y += 4) {
-      for (let x = 1; x < 270; x += 4) {
-        if (data[(270 * y + x) * 4 + 3] > 70) points.push([(x - 135) / 3, (y - 33) / 3]);
-      }
-    }
-    shapes.set(text, points);
-    return points;
-  }
 
   function resize() {
     const bounds = auraCanvas.getBoundingClientRect();
@@ -51,7 +23,6 @@ export function createAura(auraCanvas, orbCanvas) {
     auraCanvas.height = Math.round(height * scale);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     capacity = Math.max(6, Math.min(19, Math.round(width * height / 65000)));
-    language = document.documentElement.lang;
     for (const piece of pieces) for (const dot of piece.dots) {
       if (dot.target) dot.target.reserved = false;
     }
@@ -68,8 +39,16 @@ export function createAura(auraCanvas, orbCanvas) {
       if (pieces.some(p => Math.abs(x - p.x) < 86 && Math.abs(y - p.y) < 40)) continue;
       break;
     }
-    const words = random() < .5 ? fragments[language] || fragments.en : symbols;
-    const points = glyph(words[Math.floor(random() * words.length)]);
+    // A loose cloud of sparks, never letters, numerals, or symbols.
+    const spread = 9 + 13 * random();
+    const count = 55 + Math.floor(random() * 75);
+    const tilt = TAU * random();
+    const cos = Math.cos(tilt), sin = Math.sin(tilt);
+    const points = Array.from({ length: count }, () => {
+      const angle = TAU * random(), distance = spread * Math.sqrt(random());
+      const along = Math.cos(angle) * distance, across = Math.sin(angle) * distance * .48;
+      return [cos * along - sin * across, sin * along + cos * across];
+    });
     const bearing = Math.atan2(y - cy, x - cx);
     const twist = (random() - .5) * .65;
     const dots = points.map(([dx, dy]) => {
@@ -86,7 +65,7 @@ export function createAura(auraCanvas, orbCanvas) {
   }
 
   function draw(dt, progress, stress, swarm) {
-    if (!width || language !== document.documentElement.lang) resize();
+    if (!width) resize();
     if (!width || !height || !radius) return 0;
     const growing = progress < 1;
     const activity = Math.max(growing ? 1 : 0, stress);
