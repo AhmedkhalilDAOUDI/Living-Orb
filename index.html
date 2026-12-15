@@ -1,57 +1,19 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Living Orb</title>
-  <style>
-    body { margin: 0; height: 100dvh; background: #07080c; overflow: hidden; display: grid; place-items: center; isolation: isolate; }
-    canvas { display: block; }
-    .planet:focus-visible { outline: 1px solid #adceff; }
-    .planet {
-      position: relative; display: block; flex: none; width: min(92vw, 76svh, 840px); aspect-ratio: 1;
-      border: 0; border-radius: 50%; padding: 0; background: none; outline-offset: -4px; -webkit-tap-highlight-color: transparent; touch-action: none; cursor: default;
-    }
-    .planet::before {
-      content: ""; position: absolute; inset: -32%; z-index: -1; pointer-events: none;
-      background: radial-gradient(circle, #151e3e 0%, #101730 24%, #0b0f1d 39%, transparent 65%);
-    }
-    .hero-aura { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-    @media (prefers-reduced-motion: reduce) { .hero-aura { display: none; } }
-    .hero-orb { width: 100%; height: 100%; mix-blend-mode: screen; }
-    @media (max-width: 600px) { .planet { width: min(108vw, 72svh); } }
-  </style>
-</head>
-<body>
-  <canvas class="hero-aura" aria-hidden="true"></canvas>
-  <button class="planet" type="button" aria-label="Pause animation">
-    <canvas class="hero-orb" aria-hidden="true"></canvas>
-  </button>
-  <script type="module">
-    import { createAura } from './aura.mjs';
-    import { createFilaments } from './filaments.mjs';
-
-    const planet = document.querySelector('.planet');
-    const canvas = planet.querySelector('canvas');
-    const orb = createFilaments(canvas, createAura(document.querySelector('.hero-aura'), canvas));
-    const preference = matchMedia('(prefers-reduced-motion: reduce)');
-    let playing = !preference.matches;
-    function sync() {
-      orb.setPlaying(playing);
-      planet.setAttribute('aria-label', playing ? 'Pause animation' : 'Play animation');
-    }
-    planet.addEventListener('click', event => {
-      if (playing && event.detail === 1) return;
-      playing = !playing;
-      sync();
-    });
-    document.addEventListener('keydown', event => {
-      if (event.code !== 'Space' || event.target !== document.body || event.repeat) return;
-      event.preventDefault();
-      planet.click();
-    });
-    preference.addEventListener('change', () => { playing = !preference.matches; sync(); });
-    sync();
-  </script>
-</body>
-</html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Living Orb</title>
+<style>
+*{box-sizing:border-box}body{margin:0;height:100dvh;overflow:hidden;background:#07080c;isolation:isolate}canvas{display:block}
+.planet{position:absolute;left:50%;top:50%;width:min(64vw,65svh,650px);aspect-ratio:1;z-index:1;transform:translate3d(calc(-50% + var(--x,0px)),calc(-50% + var(--y,0px)),0) scale(var(--pulse,1));border:0;border-radius:50%;padding:0;background:none;cursor:pointer;touch-action:manipulation;outline-offset:4px}
+.planet:before{content:"";position:absolute;inset:-25%;z-index:-1;pointer-events:none;background:radial-gradient(circle,#152145 0%,#101730 26%,#0b0f1d 44%,transparent 70%)}
+.hero-orb{width:100%;height:100%;mix-blend-mode:screen;filter:hue-rotate(var(--hue,0deg));opacity:var(--glow,1)}
+.hero-aura{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.dock{position:absolute;z-index:2;bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:8px;border:1px solid #a6c8ff24;border-radius:30px;background:#0b1020b8;backdrop-filter:blur(14px);opacity:.42;transition:opacity .2s;max-width:92vw}
+.dock:hover,.dock:focus-within{opacity:1}button:focus-visible{outline:2px solid #b7d6ff}
+.dock button{flex:none;width:36px;height:36px;display:grid;place-items:center;border:1px solid transparent;border-radius:50%;padding:0;background:transparent;color:#b3c1db;cursor:pointer}
+.dock button[aria-pressed=true]{border-color:#a6c8ff60;background:#34467450;color:white}
+.dock svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.disc{display:block;width:14px;height:14px;border-radius:100%;border:1px solid currentColor;box-shadow:inset 0 0 0 3px #111827,0 0 10px currentColor;background:currentColor}
+@media(max-width:600px){.planet{width:min(76vw,52svh)}}@media(prefers-reduced-motion:reduce){.planet{left:50%;top:50%;transform:translate(-50%,-50%)}.hero-aura{display:none}}
+</style></head><body>
+<canvas class="hero-aura" aria-hidden="true"></canvas><button class="planet" aria-label="Play music"><canvas class="hero-orb" aria-hidden="true"></canvas></button>
+<div class="dock" role="group" aria-label="Music library"><button id="prev" aria-label="Previous track"><svg viewBox="0 0 24 24"><path d="M18 5l-9 7 9 7zM6 5v14"/></svg></button><button id="play" aria-label="Play music"><svg viewBox="0 0 24 24"><path id="symbol" d="M8 5l12 7-12 7z"/></svg></button><button id="next" aria-label="Next track"><svg viewBox="0 0 24 24"><path d="M6 5l9 7-9 7zM18 5v14"/></svg></button><span id="tracks" style="display:flex" aria-label="Built-in tracks"></span><button id="add" aria-label="Add audio files"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><input type="file" id="files" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" multiple hidden><output id="status" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></output></div>
+<script type="module" src="./music/stage.mjs"></script></body></html>

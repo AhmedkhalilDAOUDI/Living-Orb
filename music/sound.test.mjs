@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {bands,pulseAt,estimateBpm,builtin,makeLoop} from './sound.mjs';
+test('isolates bass, mid and treble using sample-rate bins',()=>{for(const [hz,index] of [[93.75,0],[750,1],[6000,2]]){const a=new Uint8Array(1024);a[hz/(48000/2048)]=255;const b=bands(a,48000,2048);assert.ok(b[index]>0);assert.equal(b.filter(Boolean).length,1);}});
+test('tempo pulse peaks on beat',()=>{assert.equal(pulseAt(.5,120),1);assert.ok(pulseAt(.75,120)<.02);assert.equal(estimateBpm([.5,.51,.49,.5]),120);});
+test('all built-in tracks render finite non-silent loops',()=>{for(const track of builtin){let a;const ctx={sampleRate:8000,createBuffer(_,n){a=new Float32Array(n);return {getChannelData:()=>a};}};makeLoop(ctx,track);assert.ok(a.some(n=>n>.05));assert.ok(a.every(Number.isFinite));assert.ok(a[0]===0);assert.ok(a.at(-1)===0);}});
